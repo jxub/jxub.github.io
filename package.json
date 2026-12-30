@@ -4,7 +4,10 @@
   "scripts": {
     "build": "./build.sh",
     "deploy": "wrangler deploy",
-    "dev": "npm run build && wrangler dev"
+    "dev": "npm run build && wrangler dev",
+    "pawi:test": "node --test pawi/test/*.test.mjs",
+    "pawi:dev": "wrangler dev -c pawi/wrangler.jsonc",
+    "pawi:deploy": "wrangler deploy -c pawi/wrangler.jsonc"
   },
   "devDependencies": {
     "wrangler": "^4.129.0"

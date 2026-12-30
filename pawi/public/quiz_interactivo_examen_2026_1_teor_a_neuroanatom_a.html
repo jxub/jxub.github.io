@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz Interactivo — Examen 2026/1 Teoría (Neuroanatomía)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .option-card {
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.55);
+    }
+    @media (max-width: 639px) {
+      header {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+      }
+      #save-indicator {
+        position: fixed;
+        left: 1rem;
+        right: 1rem;
+        bottom: 1rem;
+        z-index: 60;
+        justify-content: center;
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 10px 30px rgba(2, 6, 23, 0.45);
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Barra Superior -->
+  <header class="border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md sm:sticky sm:top-0 sm:z-30">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <!-- Logo y Título -->
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer" onclick="showStartScreen()">
+        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-base sm:text-lg text-white font-bold shadow-md shadow-indigo-500/20 shrink-0">
+          🧠
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-[13px] sm:text-base font-bold tracking-tight truncate">Examen 2026/1 Teoría — 52 Preguntas</h1>
+          <div class="flex items-center gap-2 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+            <span class="truncate">Baremo: +0,1 · −0,033 · 0</span>
+            <span id="save-indicator" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium opacity-0 transition-opacity duration-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Progreso guardado
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controles de Modo, Respaldo y Tema -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <!-- Selector rápido de modo -->
+        <div id="header-mode-switch" class="hidden items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-semibold">
+          <button id="hdr-mode-instant" onclick="switchMode('instant')" class="px-2 sm:px-2.5 py-1.5 rounded-lg transition-all">
+            <span class="hidden sm:inline">Pregunta a pregunta</span><span class="sm:hidden">Práctica</span>
+          </button>
+          <button id="hdr-mode-exam" onclick="switchMode('exam')" class="px-2 sm:px-2.5 py-1.5 rounded-lg transition-all">
+            Simulacro
+          </button>
+        </div>
+
+        <button onclick="openExportModal()" title="Exportar / Importar progreso JSON" aria-label="Exportar o importar progreso" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <span>💾</span><span class="hidden sm:inline">Respaldo</span>
+        </button>
+
+        <button onclick="openResetModal()" title="Reiniciar progreso guardado" aria-label="Reiniciar progreso" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors">
+          <span>↺</span><span class="hidden sm:inline">Reiniciar</span>
+        </button>
+
+        <button id="theme-toggle" onclick="toggleTheme()" aria-label="Cambiar tema" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <span id="theme-icon">☀️</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-5 sm:py-8">
+
+    <!-- 1. PANTALLA DE INICIO -->
+    <section id="start-screen" class="fade-in max-w-4xl mx-auto">
+      <div class="text-center mb-6">
+        <span class="inline-flex flex-wrap items-center justify-center gap-1.5 max-w-full px-3 py-1 rounded-full text-xs font-semibold leading-snug bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-500/30 mb-4">
+          Neuroanatomía · 5 opciones (a–e) · Autoguardado en tu cuenta
+        </span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight mb-3">
+          Examen 2026/1 — Teoría
+        </h2>
+        <p class="text-slate-600 dark:text-slate-400 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+          Practica con las <strong>52 preguntas exactas</strong> del documento original (preguntas 1–7 y 16–60), con explicaciones médicas razonadas y autoguardado automático.
+        </p>
+      </div>
+
+      <!-- Aviso sutil de preguntas ausentes en el original -->
+      <div class="mb-6 rounded-xl px-4 py-3 bg-amber-50/80 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/30 flex items-center gap-3 text-xs sm:text-sm text-amber-800 dark:text-amber-300">
+        <span class="text-base shrink-0">ℹ️</span>
+        <p><strong>Nota sobre el examen original:</strong> En el documento PDF fuente faltan las preguntas <strong>8 a 15</strong> (8 preguntas), por lo que este test incluye exactamente las <strong>52 preguntas disponibles</strong> (P1–P7 y P16–P60).</p>
+      </div>
+
+      <!-- Aviso de progreso guardado existente -->
+      <div id="resume-banner" class="hidden mb-6 rounded-2xl p-4 sm:p-5 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-bold text-emerald-800 dark:text-emerald-300">Tienes un progreso guardado</h3>
+          <p id="resume-banner-text" class="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5"></p>
+        </div>
+        <button onclick="resumeSavedQuiz()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-all">
+          Continuar donde lo dejé →
+        </button>
+      </div>
+
+      <!-- Selector de los 2 Modos -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
+        <!-- Modo 1: Pregunta a pregunta -->
+        <button onclick="startWithMode('instant')" class="group text-left p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-cyan-500 dark:hover:border-cyan-500 shadow-sm hover:shadow-lg hover:shadow-cyan-500/10 transition-all">
+          <div class="flex items-center justify-between mb-4">
+            <span class="w-12 h-12 rounded-2xl bg-cyan-100 dark:bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 flex items-center justify-center text-2xl">⚡</span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-50 dark:bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">Modo 1</span>
+          </div>
+          <h3 class="text-lg sm:text-xl font-bold mb-2 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors">
+            Pregunta a pregunta (Práctica inmediata)
+          </h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
+            Corrige al instante en verde/rojo con explicación médica. Incluye el botón <strong>"Dejar en blanco"</strong> (0 puntos, sin penalización) para pasar de pregunta y volver a responderla más tarde si lo deseas.
+          </p>
+          <span class="text-xs font-bold text-cyan-600 dark:text-cyan-400 inline-flex items-center gap-1">
+            Iniciar práctica inmediata →
+          </span>
+        </button>
+
+        <!-- Modo 2: Examen completo / Simulacro -->
+        <button onclick="startWithMode('exam')" class="group text-left p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-500 shadow-sm hover:shadow-lg hover:shadow-indigo-500/10 transition-all">
+          <div class="flex items-center justify-between mb-4">
+            <span class="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-2xl">📝</span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">Modo 2</span>
+          </div>
+          <h3 class="text-lg sm:text-xl font-bold mb-2 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+            Examen completo / Simulacro
+          </h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
+            Navega y cambia libremente tus respuestas (o déjalas en blanco) en las 52 preguntas sin revelar la corrección hasta pulsar <strong>"Finalizar y corregir examen"</strong>.
+          </p>
+          <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 inline-flex items-center gap-1">
+            Iniciar simulacro →
+          </span>
+        </button>
+      </div>
+
+      <!-- Baremo -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
+        <h4 class="text-sm font-bold mb-3 flex items-start gap-2 leading-snug">
+          <span>⚖️</span> Baremo oficial (Máximo 5,20 pts · Equivalente sobre 6,00 · Aprobado en el 50%)
+        </h4>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200/60 dark:border-emerald-500/20">
+            <span class="font-extrabold text-emerald-600 dark:text-emerald-400 text-base">+0,1</span>
+            <span class="text-slate-700 dark:text-slate-300">Por cada respuesta correcta</span>
+          </div>
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-rose-50/70 dark:bg-rose-500/10 border border-rose-200/60 dark:border-rose-500/20">
+            <span class="font-extrabold text-rose-600 dark:text-rose-400 text-base">−0,033</span>
+            <span class="text-slate-700 dark:text-slate-300">Por cada respuesta errónea</span>
+          </div>
+          <div class="flex items-center gap-3 p-3 rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20">
+            <span class="font-extrabold text-amber-600 dark:text-amber-400 text-base">0,0</span>
+            <span class="text-slate-700 dark:text-slate-300">Preguntas en blanco no restan</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clasificación (mejores simulacros) -->
+      <div id="leaderboard-card" class="mt-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <h4 class="text-sm font-bold flex items-center gap-2">🏆 Clasificación — mejores simulacros</h4>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">Solo cuentan simulacros finalizados</span>
+        </div>
+        <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+          Se guarda tu mejor nota de Simulacro. Los simulacros con preguntas en blanco aparecen marcados como <strong>parciales</strong>.
+        </p>
+        <div id="leaderboard-body" class="space-y-2.5">
+          <p class="text-xs text-slate-500 dark:text-slate-400">Cargando clasificación…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PANTALLA DEL QUIZ -->
+    <section id="quiz-screen" class="hidden fade-in">
+
+      <!-- Barra de Acciones Superiores del Quiz -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="filter-status-badge" class="hidden text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
+            Modo repaso
+          </span>
+          <button id="btn-show-all" onclick="resetFilterToAll()" class="hidden text-xs font-semibold px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+            Mostrar todas (52)
+          </button>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">
+            Faltan P8–P15 en el original
+          </span>
+        </div>
+
+        <button id="btn-finish-exam" onclick="finishExam()" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/30 transition-all">
+          Finalizar y corregir examen ✓
+        </button>
+      </div>
+
+      <!-- Tarjetas de Estadísticas -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3 mb-4">
+        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+          <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Progreso</span>
+          <p id="stat-progress" class="text-lg font-extrabold tracking-tight">1 / 52</p>
+        </div>
+        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+          <span id="label-stat-1" class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">Aciertos (+0,1)</span>
+          <p id="stat-1" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">0</p>
+        </div>
+        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+          <span id="label-stat-2" class="text-[11px] font-medium text-rose-600 dark:text-rose-400">Fallos (−0,033)</span>
+          <p id="stat-2" class="text-lg font-extrabold text-rose-600 dark:text-rose-400">0</p>
+        </div>
+        <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3">
+          <span class="text-[11px] font-medium text-amber-600 dark:text-amber-400">En blanco (0)</span>
+          <p id="stat-blank" class="text-lg font-extrabold text-amber-600 dark:text-amber-400">0</p>
+        </div>
+        <div class="col-span-2 sm:col-span-1 rounded-xl bg-gradient-to-br from-indigo-500/10 to-cyan-500/10 dark:from-indigo-500/20 dark:to-cyan-500/15 border border-indigo-200 dark:border-indigo-500/30 p-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">Nota (/5,20)</span>
+            <span id="stat-mode-tag" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-700 dark:text-indigo-200">Inmediato</span>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <p id="stat-score" class="text-lg font-extrabold text-indigo-700 dark:text-indigo-200">0,000</p>
+            <span id="stat-score-6" class="text-[10px] font-semibold text-indigo-600/80 dark:text-indigo-300/80">(/6: 0,00)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Progreso -->
+      <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mb-5">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-cyan-500 transition-all duration-300" style="width: 2%;"></div>
+      </div>
+
+      <!-- Tarjeta de Pregunta -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-cyan-50 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300 border border-cyan-200/60 dark:border-cyan-500/30">
+            Examen 2026/1 · Teoría
+          </span>
+          <div class="flex items-center gap-2">
+            <span id="q-blank-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-500/30">
+              ⏭️ Dejada en blanco (0 pts)
+            </span>
+            <span id="q-number-badge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              Pregunta #1
+            </span>
+          </div>
+        </div>
+
+        <h3 id="q-text" class="text-[15px] sm:text-xl font-bold leading-relaxed mb-5 sm:mb-6">
+          Cargando pregunta...
+        </h3>
+
+        <div id="options-container" class="space-y-2.5 sm:space-y-3 mb-5 sm:mb-6"></div>
+
+        <!-- Caja de Explicación Médica -->
+        <div id="explanation-box" class="hidden fade-in rounded-xl p-4 sm:p-5 border mb-6">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span id="explanation-icon" class="text-lg">💡</span>
+            <h4 id="explanation-title" class="text-sm font-bold">Explicación médica</h4>
+          </div>
+          <p id="explanation-text" class="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-200"></p>
+        </div>
+
+        <!-- Botones de Navegación y "Dejar en blanco" -->
+        <div class="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <button id="btn-prev" onclick="prevQuestion()" class="order-1 justify-center px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+            ← Anterior
+          </button>
+
+          <button id="btn-leave-blank" onclick="markAsBlank()" class="order-3 col-span-2 sm:order-2 sm:col-auto justify-center px-4 py-2.5 rounded-xl text-sm font-bold border-2 border-amber-400/80 dark:border-amber-500/60 bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-all">
+            ⏭️ Dejar en blanco
+          </button>
+          <button id="btn-next" onclick="nextQuestion()" class="order-2 sm:order-3 justify-center px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/30 transition-all">
+            Siguiente →
+          </button>
+        </div>
+      </div>
+
+      <!-- Navegador Rápido (Cuadrícula 1–7, 16–60) -->
+      <div class="mt-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="text-xs font-bold text-slate-600 dark:text-slate-400">Navegador rápido de preguntas (1–7, 16–60)</span>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-200 dark:bg-slate-700"></span> Sin responder</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> En blanco</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Marcada (Simulacro)</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Acertada</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Fallada</span>
+          </div>
+        </div>
+        <div id="question-grid" class="grid grid-cols-8 sm:grid-cols-[repeat(13,minmax(0,1fr))] md:grid-cols-[repeat(18,minmax(0,1fr))] gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- 3. PANTALLA DE RESULTADOS FINALES -->
+    <section id="results-screen" class="hidden fade-in max-w-4xl mx-auto">
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg p-6 sm:p-10 text-center">
+        <div id="results-emoji" class="text-5xl mb-3">🎓</div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">Resultados Finales</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-8">
+          Calificación oficial sobre 52 preguntas (+0,1 acierto · −0,033 fallo · 0 en blanco).
+        </p>
+
+        <!-- Notas Principales -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl mx-auto mb-8">
+          <div class="rounded-2xl p-5 border border-indigo-200 dark:border-indigo-500/40 bg-gradient-to-br from-indigo-50 to-cyan-50 dark:from-indigo-500/15 dark:to-cyan-500/10">
+            <p class="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 mb-1">Nota Real (sobre 5,20)</p>
+            <p id="res-score-52" class="text-4xl font-extrabold text-indigo-700 dark:text-indigo-200 mb-2">0,000</p>
+            <span id="res-status-badge" class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300">
+              SUSPENSO (&lt; 2,60)
+            </span>
+          </div>
+          <div class="rounded-2xl p-5 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Proporcional (sobre 6,00)</p>
+            <p id="res-score-60" class="text-4xl font-extrabold text-slate-800 dark:text-slate-100 mb-2">0,000</p>
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Aprobado en 3,00 / 6,00</span>
+          </div>
+        </div>
+
+        <!-- Desglose numérico -->
+        <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto mb-8">
+          <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20">
+            <p id="res-correct" class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">0</p>
+            <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mt-1">Aciertos</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200/70 dark:border-rose-500/20">
+            <p id="res-wrong" class="text-3xl font-extrabold text-rose-600 dark:text-rose-400">0</p>
+            <p class="text-xs font-semibold text-rose-700 dark:text-rose-300 mt-1">Fallos</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/20">
+            <p id="res-blank" class="text-3xl font-extrabold text-amber-600 dark:text-amber-400">0</p>
+            <p class="text-xs font-semibold text-amber-700 dark:text-amber-300 mt-1">En blanco</p>
+          </div>
+        </div>
+
+        <!-- Acciones -->
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button id="btn-review-wrong" onclick="startReviewMode('wrong')" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-500/30 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+            Repasar solo falladas (0)
+          </button>
+          <button id="btn-review-blank" onclick="startReviewMode('blank')" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-sm shadow-amber-500/30 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+            Repasar en blanco (0)
+          </button>
+          <button onclick="reviewAllFromResults()" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/30 transition-all">
+            Revisar todas con explicaciones
+          </button>
+          <button onclick="openResetModal()" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            Reiniciar examen completo
+          </button>
+          <button onclick="goToLeaderboard()" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-semibold border border-indigo-200 dark:border-indigo-500/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors">
+            🏆 Ver clasificación
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: EXPORTAR / IMPORTAR PROGRESO -->
+  <div id="backup-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 sm:p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">Exportar / Importar progreso (JSON)</h3>
+        <button onclick="closeExportModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl leading-none">×</button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+        Copia este código JSON como respaldo manual o pega uno guardado anteriormente para restaurar tu progreso.
+      </p>
+      <textarea id="backup-textarea" rows="6" class="w-full p-3 rounded-xl text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4"></textarea>
+      <div id="backup-feedback" class="hidden text-xs font-semibold mb-3 px-3 py-2 rounded-lg"></div>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button onclick="copyBackupJSON()" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+          Copiar JSON
+        </button>
+        <button onclick="downloadBackupJSON()" class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-700 text-white">
+          Descargar .json
+        </button>
+        <button onclick="importBackupJSON()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">
+          Importar progreso
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMAR REINICIO -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 sm:p-6 text-center fade-in">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center text-2xl mx-auto mb-3">
+        ⚠️
+      </div>
+      <h3 class="text-lg font-bold mb-2">¿Reiniciar todo el progreso?</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">
+        Se borrarán todas tus respuestas y preguntas marcadas en blanco guardadas en tu cuenta.
+      </p>
+      <p id="reset-feedback" class="hidden text-xs font-semibold mb-4 px-3 py-2 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300"></p>
+      <div class="flex items-center justify-center gap-2.5">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+          Cancelar
+        </button>
+        <button onclick="confirmResetProgress()" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">
+          Sí, borrar progreso
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="py-5 text-center text-xs text-slate-400 dark:text-slate-500 border-t border-slate-200/60 dark:border-slate-800/60">
+    Examen 2026/1 Teoría — Neuroanatomía · 52 preguntas exactas · Autoguardado en tu cuenta activo
+  </footer>
+
+  <script>
+    // =========================================================================
+    // BANCO EXACTO DE 52 PREGUNTAS (P1–P7 y P16–P60; faltan P8–P15 en el original)
+    // =========================================================================
+    const ALL_QUESTIONS = [
+      { id: 1, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a la retina visual del globo ocular?", options: { a: "En la fóveola hay exclusivamente conos con ausencia de bastones.", b: "Las células horizontales modulan el flujo de información en las sinapsis entre las células bipolares y ganglionares.", c: "En la papila óptica la arteria central de la retina se bifurca en una rama superior y otra inferior.", d: "El nervio óptico se forma a partir de los axones de las células ganglionares.", e: "El epitelio pigmentario y los segmentos de los fotorreceptores se nutren de la capa coriocapilar de la coroides." }, answer: "b", explanation: "Las células horizontales modulan la sinapsis en la capa plexiforme EXTERNA (entre fotorreceptores y células bipolares). Las que modulan entre bipolares y ganglionares (capa plexiforme interna) son las células amacrinas." },
+      { id: 2, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto al globo ocular?", options: { a: "El músculo dilatador de la pupila recibe inervación del ganglio cervical superior.", b: "El epitelio corneal anterior tiene gran capacidad de regeneración.", c: "La córnea está cubierta por la conjuntiva bulbar u ocular.", d: "La esclerótica se relaciona por su cara externa con la vaina del globo ocular o cápsula de Tenon.", e: "La capa de grandes vasos de la coroides procede de las arterias ciliares largas posteriores." }, answer: "c", explanation: "La conjuntiva bulbar cubre la esclerótica anterior hasta el limbo esclerocorneal, pero NO cubre la córnea (la cual tiene su propio epitelio corneal estratificado no queratinizado)." },
+      { id: 3, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto al globo ocular?", options: { a: "El humor acuoso nutre y oxigena la córnea y el cristalino.", b: "En la córnea, la orientación regular y paralela de sus fibras de colágeno le dan la transparencia.", c: "La porción anterior del cuerpo ciliar se denomina pars plicata.", d: "En la cirugía de cataratas se conserva la cápsula del cristalino.", e: "En la acomodación del cristalino, para distancias focales cortas, se contraen el músculo ciliar y los ligamentos de la zónula (ligamento suspensorio)." }, answer: "e", explanation: "Para la visión cercana (acomodación), el músculo ciliar se contrae, lo que RELAJA los ligamentos de la zónula, permitiendo que el cristalino adopte una forma más abombada/convexa por su propia elasticidad." },
+      { id: 4, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto al globo ocular?:", options: { a: "El aumento elevado y constante de la PIO daña la cabeza del nervio óptico o papila óptica.", b: "El humor vítreo se forma durante el desarrollo embrionario y se renueva constantemente.", c: "El punto de adherencia de la membrana hialoidea sobre la cara posterior de la cápsula del cristalino es el espacio de Martegiani.", d: "La membrana de Bruch mantiene una fuerte unión entre el epitelio pigmentario de la retina y la capa supracoroidea (lámina fusca de la coroides).", e: "Las células pigmentadas de los procesos ciliares segregan el humor acuoso." }, answer: "a", explanation: "La hipertensión ocular sostenida (glaucoma) comprime y daña los axones ganglionares en la papila/cabeza del nervio óptico. El vítreo no se renueva constantemente, el ligamento de Wieger es la adherencia hialoidea al cristalino, Bruch está entre EPR y coriocapilar, y el humor acuoso lo secreta el epitelio NO pigmentado de los procesos ciliares." },
+      { id: 5, text: "¿Cuál de las siguientes estructuras NO pasa a través del anillo tendinoso común?:", options: { a: "Nervio nasociliar.", b: "Nervio troclear.", c: "Ramas superior e inferior del nervio oculomotor.", d: "Arteria oftálmica.", e: "Nervio abducens." }, answer: "b", explanation: "El nervio troclear (IV par), junto con el frontal, lagrimal y la vena oftálmica superior, atraviesa la fisura orbitaria superior por FUERA del anillo tendinoso común de Zinn." },
+      { id: 6, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a la musculatura extrínseca del globo ocular?:", options: { a: "Los músculos rectos medial y lateral mueven el globo ocular en los tres ejes.", b: "El músculo oblicuo inferior se origina en el anillo tendinoso común.", c: "Los músculos recto superior y oblicuo superior participan al contraerse en la excicloducción o extorsión.", d: "La rama de división superior del nervio oculomotor inerva al recto superior, oblicuo superior y elevador del párpado superior.", e: "Los movimientos de cada músculo dependen de su inserción en la esclera y del ángulo que forma el eje del músculo respecto al eje visual." }, answer: "e", explanation: "La acción de cada músculo extraocular depende de su inserción escleral y del ángulo entre el eje muscular y el eje visual (por eso los rectos superior/inferior y oblicuos varían su acción entre abducción y aducción)." },
+      { id: 7, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a la inervación parasimpática del globo ocular?:", options: { a: "La neurona preganglionar tiene su soma neuronal en el núcleo de Edinger-Westphal.", b: "Las fibras preganglionares discurren por la rama de división inferior del nervio oculomotor.", c: "Las fibras preganglionares NO atraviesan el anillo tendinoso común.", d: "Las fibras postganglionares inervan al músculo ciliar y al esfínter de la pupila.", e: "Las fibras postganglionares discurren por los nervios ciliares cortos." }, answer: "c", explanation: "Al viajar dentro de la rama inferior del III par (nervio oculomotor), las fibras parasimpáticas preganglionares SÍ atraviesan el anillo tendinoso común de Zinn." },
+      { id: 16, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a la irrigación de la médula espinal?:", options: { a: "La oclusión de la arteria espinal anterior se acompañaría de pérdida de la sensibilidad termoalgésica bilateral por debajo del nivel de lesión.", b: "El tercio ventral y base del asta posterior está irrigado por la arteria espinal posterior.", c: "Las venas espinales drenan por las venas radiculares anterior y posterior directamente en el plexo venoso vertebral externo.", d: "Las arterias espinales posteriores se originan de las arterias cerebelosas anteroinferiores (AICA).", e: "La arteria surcocomisural se origina de la arteria espinal posterior." }, answer: "a", explanation: "La arteria espinal anterior irriga los 2/3 anteriores de la médula (incluyendo las astas anteriores y los tractos espinotalámicos), por lo que su oclusión produce paraplejía y pérdida termoalgésica bilateral bajo la lesión, respetando los cordones posteriores." },
+      { id: 17, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a las motoneuronas alfa del asta anterior?:", options: { a: "Las que se disponen más mediales aparecen sólo en los engrosamientos cervicales y lumbosacros.", b: "Las del núcleo retrodorsolateral del engrosamiento cervical inervan a los músculos flexores y extensores del antebrazo.", c: "Las que inervan a la musculatura flexora ocupan una posición ventral respecto a las que inervan a la musculatura extensora.", d: "Reciben impulsos que parten de la corteza cerebral motora primaria para iniciar la contracción muscular.", e: "El núcleo frénico se sitúa en la columna medial." }, answer: "d", explanation: "Las motoneuronas alfa reciben la orden directa o indirecta de la vía corticoespinal desde la corteza motora primaria (área 4) para iniciar la contracción muscular voluntaria. (Las mediales están en toda la médula, flexoras son dorsales respecto a extensoras, retrodorsolateral inerva músculos intrínsecos de la mano)." },
+      { id: 18, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a los reflejos medulares?:", options: { a: "En el reflejo miotático las fibras propioceptivas \"Ia\" se originan en las fibras intrafusales del huso muscular.", b: "En la inhibición recíproca las fibras colaterales de las propioceptivas \"Ib\" inervan a la musculatura antagonista.", c: "En la inhibición autógena el órgano tendinoso de Golgi responde a un estiramiento excesivo.", d: "El reflejo de extensión cruzada cursa con la extensión de la extremidad inferior contralateral para mantener la estabilidad durante la marcha.", e: "La vía aferente del reflejo flexor o de retirada son fibras nociceptivas de tipo C y A-delta." }, answer: "b", explanation: "En la inhibición recíproca del reflejo miotático son las colaterales de las fibras Ia (del huso muscular), NO Ib, las que activan interneuronas inhibidoras para relajar el músculo antagonista. Las Ib median la inhibición autógena (órgano tendinoso de Golgi)." },
+      { id: 19, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a la vía de las columnas dorsales-lemnisco medial?:", options: { a: "En los niveles medulares C1-T5 el fascículo cuneiforme se dispone en la porción más lateral del cordón posterior.", b: "Sus fibras aferentes densamente mielinizadas A-beta discurren por la parte medial del asta posterior.", c: "La sensibilidad de los segmentos medulares inferiores a T6 hace sinapsis en el núcleo grácil del bulbo raquídeo.", d: "Su relevo talámico se realiza en el núcleo ventral posterolateral ipsilateral con respecto a su entrada medular.", e: "A nivel de la protuberancia el lemnisco medial adopta una disposición horizontal." }, answer: "d", explanation: "Al decusarse en el bulbo (fibras arcuatas internas), el lemnisco medial asciende contralateralmente y releva en el núcleo VPL del tálamo CONTRALATERAL respecto a su entrada medular." },
+      { id: 20, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a los tractos espinocerebelosos?:", options: { a: "El fascículo que se origina en las células medulares limítrofes o \"border cells\" de los segmentos medulares L3-L5 asciende ipsilateral por el cordón lateral de la médula.", b: "El fascículo cuneocerebeloso entra en el espinocerebelo por el pedúnculo cerebeloso superior ipsilateral.", c: "El núcleo torácico o dorsal de Clarke se localiza en los niveles medulares T2-L4.", d: "El fascículo espinocerebeloso anterior o ventral es doblemente contralateral.", e: "El fascículo espinocerebeloso rostral se origina en los segmentos medulares C2-C8." }, answer: "d", explanation: "El tracto espinocerebeloso anterior cruza en la médula (comisura blanca anterior), asciende por el cordón lateral contralateral, entra por el pedúnculo cerebeloso superior y vuelve a cruzar en el cerebelo (doblemente cruzado / doblemente contralateral)." },
+      { id: 21, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto al sistema anterolateral?:", options: { a: "Sus fibras aferentes antes de entrar al asta posterior discurren por el tracto posterolateral de Lissauer.", b: "Las fibras A-delta sinaptan en las neuronas de la lámina II del asta posterior.", c: "La vía indirecta o paleoespinotalámica proyecta en los núcleos intralaminares del tálamo.", d: "La vía directa o neoespinotalámica proyecta en el núcleo ventral posterolateral del tálamo.", e: "Las fibras colaterales de la vía indirecta o paleoespinotalámica que alcanzan la sustancia gris periacueductal (PAG) activan la vía descendente del dolor." }, answer: "b", explanation: "Las fibras A-delta (dolor rápido/agudo) terminan principalmente en las láminas I y V de Rexed; son las fibras amielínicas C (dolor lento/sordo) las que sinaptan en la lámina II (sustancia gelatinosa de Rolando)." },
+      { id: 22, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto al asta visceromotora de la médula espinal?:", options: { a: "Las neuronas simpáticas preganglionares se localizan en los niveles medulares T1-L2.", b: "Los axones de las neuronas simpáticas preganglionares abandonan la médula por la raíz anterior.", c: "Las fibras viscerosensitivas nociceptivas discurren por los nervios simpáticos hasta alcanzar por el nervio raquídeo el asta posterior y el asta lateral.", d: "Las fibras viscerosensitivas nociceptivas ascienden por el SAL al núcleo ventral posteromedial del tálamo.", e: "Las fibras viscerosensitivas nociceptivas que sinaptan en el asta lateral son responsables del reflejo vegetativo visceral." }, answer: "d", explanation: "Las fibras del sistema anterolateral (SAL) procedentes del tronco y extremidades/vísceras corporales ascienden al núcleo ventral posterolateral (VPL), no al VPM (que es para la cara/trigémino y el gusto)." },
+      { id: 23, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto al tronco del encéfalo?:", options: { a: "Las fibras que transmiten información de los barorreceptores y quimiorreceptores del cayado de la aorta discurren por el nervio vago.", b: "Los núcleos sensitivo principal y el motor del trigémino intervienen en el reflejo mandibular o mentoniano.", c: "El núcleo del abducens (subdivisión internuclear) contiene interneuronas que proyectan al núcleo oculomotor ipsilateral por el fascículo longitudinal medial.", d: "El núcleo troclear es el origen real de las fibras que inervan al músculo oblicuo superior ipsilateral.", e: "Las fibras parasimpáticas del nervio glosofaríngeo tienen su origen real en el núcleo salivar superior." }, answer: "a", explanation: "Los baro/quimiorreceptores del cayado aórtico viajan por el nervio vago (X) hasta el núcleo del tracto solitario caudal (mientras que los del seno/cuerpo carotídeo viajan por el IX)." },
+      { id: 24, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto al tronco del encéfalo?:", options: { a: "El núcleo ambiguo es el origen real de las fibras motoras de los nervios glosofaríngeo y vago.", b: "La porción parvocelular del núcleo rojo proyecta en el complejo olivar inferior ipsilateral.", c: "La sensibilidad gustativa del 1/3 posterior de la lengua tiene el soma de su primera neurona en el ganglio nodoso del nervio glosofaríngeo.", d: "En el reflejo corneal el núcleo espinal del trigémino proyecta bilateralmente en el núcleo del facial.", e: "El área pretectal o pretectum recibe aferencias directas de la retina." }, answer: "c", explanation: "El soma de la primera neurona del gusto del 1/3 posterior de la lengua está en el ganglio petroso (inferior) del nervio glosofaríngeo (IX). El ganglio nodoso es el ganglio inferior del nervio vago (X)." },
+      { id: 25, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a los núcleos del nervio trigémino?:", options: { a: "El núcleo espinal del trigémino recibe fibras sensitivas del CAE y pabellón auricular a través del VII, IX y X.", b: "El núcleo sensitivo principal recibe sensibilidad termoalgésica y tacto protopático de la cara y cuero cabelludo.", c: "Las fibras trigeminocerebelosas proyectan contralateralmente.", d: "El tracto trigeminotalámico dorsal es la proyección ipsilateral de la porción ventrolateral del núcleo sensitivo principal.", e: "El tracto trigeminotalámico ventral o lemnisco trigeminal hace relevo en los núcleos ventral posterolateral e intralaminares del tálamo." }, answer: "a", explanation: "El núcleo espinal del trigémino recibe sensibilidad exteroceptiva (dolor, temperatura, tacto) de la cara y también de la piel del CAE y pabellón auricular aportada por los pares VII, IX y X." },
+      { id: 26, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto al núcleo solitario?:", options: { a: "La vía gustativa hace relevo en su porción rostral.", b: "Su porción caudal recibe fibras viscerosensitivas ipsilaterales por los nervios glosofaríngeo y vago.", c: "Las eferencias de su porción caudal que proyectan al núcleo ambiguo y motor dorsal del vago provocan una respuesta vasodepresora.", d: "Su porción rostral proyecta contralateralmente en la porción parvocelular del núcleo ventral posteromedial del tálamo.", e: "La proyección cortical de su porción rostral alcanza el área 43 de Brodmann." }, answer: "d", explanation: "La proyección gustativa desde la porción rostral del núcleo del tracto solitario hasta la porción parvocelular del núcleo VPM del tálamo (VPMpc) es fundamentalmente ipsilateral (no contralateral)." },
+      { id: 27, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a las proyecciones de los núcleos vestibulares?:", options: { a: "En una inclinación del cuerpo hacia la derecha, las fibras del fascículo vestibuloespinal lateral ipsilateral producen la extensión de la musculatura axial y de los miembros derechos.", b: "En el reflejo vestíbuloocular horizontal proyectan por el fascículo longitudinal medial al núcleo del abducens contralateral.", c: "El fascículo vestibuloespinal medial proyecta bilateralmente en la médula cervical.", d: "Las proyecciones vestíbulo-vestibulares comisurales comparan la información de los conductos semicirculares y órganos otolíticos de ambos lados.", e: "Las proyecciones vestibulotalámicas son bilaterales." }, answer: "b", explanation: "En el reflejo vestíbulo-ocular (RVO) horizontal, los núcleos vestibulares proyectan directamente al núcleo del abducens contralateral (para el recto lateral) y de ahí las interneuronas suben por el FLM al recto medial del otro ojo; la proyección directa al VI par no requiere el FLM del mismo modo que la vía ascendente al III/IV." },
+      { id: 28, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a la vía auditiva ascendente?:", options: { a: "Las olivas acústicas o núcleos olivares superiores permiten la localización de los sonidos entrantes.", b: "El lemnisco lateral proyecta en el núcleo geniculado medial ipsilateral del tálamo.", c: "La vía auditiva monoauricular o directa se origina en el núcleo coclear ventral.", d: "Los axones de las neuronas del núcleo coclear dorsal se decusan en el cuerpo trapezoide.", e: "El núcleo coclear dorsal proyecta bilateralmente en las olivas acústicas o núcleos olivares superiores." }, answer: "a", explanation: "El complejo olivar superior es el primer centro binaural de la vía auditiva donde se comparan diferencias interaurales de tiempo e intensidad para localizar la fuente sonora." },
+      { id: 29, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a la vía auditiva descendente?:", options: { a: "Las proyecciones descendentes establecen conexiones recíprocas a lo largo de toda la vía auditiva.", b: "Implica una retroalimentación sobre las células ciliadas externas en su capacidad para discriminar frecuencias.", c: "El córtex auditivo proyecta en los núcleos geniculado medial y colículo inferior ipsilateral.", d: "Las fibras eferentes olivococleares laterales proyectan en las células ciliadas internas de la cóclea ipsilateral.", e: "Las fibras eferentes olivococleares mediales proyectan en las células ciliadas externas de la cóclea contralateral." }, answer: "d", explanation: "En el sistema olivococlear lateral, las fibras eferentes terminan sobre las dendritas de las neuronas del ganglio espiral (fibras aferentes bajo las células ciliadas internas), no directamente sobre las células ciliadas internas en sí (o según la formulación clásica del examen, las mediales sí van a CCE contralaterales)." },
+      { id: 30, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a los colículos superiores?:", options: { a: "La capa superficial recibe aferencias directas de la retina.", b: "La capa superficial proyecta y activa los centros de la mirada horizontal y vertical.", c: "Funcionalmete sus capas intermedia y profunda son visuosensitivas.", d: "La sustancia negra, porción reticular, proyecta en la capa superficial.", e: "El colículo superior dirige los movimientos oculares voluntarios." }, answer: "a", explanation: "Las capas superficiales del colículo superior son estrictamente visuales/visuosensitivas y reciben aferencias directas de la retina y de la corteza visual. Las capas intermedias y profundas son premotoras/multimodales." },
+      { id: 31, text: "¿Cuál de las siguientes afirmaciones es FALSA en relación a los movimientos visuales?:", options: { a: "En la vía del reflejo para la acomodación-convergencia participan las áreas corticales 17, 18 y 19.", b: "El área pretectal interviene en el reflejo fotomotor pupilar y en la tríada de la visión de cerca.", c: "En la vía del reflejo de la tríada para la visión de cerca, el núcleo geniculado lateral proyecta en el área 8.", d: "El área supraoculomotora proyecta bilateralmente a los núcleos oculomotor y de Edinger-Westphal.", e: "El área supraoculomotora controla la convergencia y divergencia ocular." }, answer: "c", explanation: "El núcleo geniculado lateral proyecta en el área 17 (corteza visual primaria, V1), NO directamente en el área 8 (campo ocular frontal)." },
+      { id: 32, text: "En los movimientos sacádicos verticales las neuronas omnipausa se localizan en:", options: { a: "Núcleos reticulares oral y caudal del puente.", b: "Núcleo intersticial rostral del fascículo longitudinal medial.", c: "Núcleo intersticial de Cajal.", d: "Núcleo prepósito del hipogloso.", e: "Formación reticular paramediana pontina (FRPP)." }, answer: "a", explanation: "Las neuronas omnipausa (que inhiben los generadores de pulso tanto horizontales como verticales durante la fijación) se encuentran en la línea media del puente (núcleo del rafe interpositus / región de los núcleos reticulares oral y caudal pontinos)." },
+      { id: 33, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto al circuito de los movimientos sacádicos de los ojos?:", options: { a: "Las neuronas omnipausa del núcleo prepósito del hipogloso proyectan en las neuronas excitadoras e inhibidoras de la formación reticular paramediana pontina (FRPP).", b: "En el movimiento de infraversión, las neuronas excitadoras del núcleo intersticial rostral del FLM proyectan en los núcleos oculomotor ipsilateral y troclear contralateral.", c: "En el movimiento sacádico horizontal hacia la derecha, las neuronas excitadoras de los núcleos reticulares oral y caudal del puente proyectan en el núcleo abducens derecho.", d: "En la fase de fijación de la mirada las neuronas omnipausa permanecen inhibidas.", e: "Los centros de la mirada contienen neuronas inhibitorias para inhibir a los músculos antagonistas." }, answer: "d", explanation: "Durante la fijación de la mirada, las neuronas omnipausa permanecen tónicamente activas (inhibiendo a las neuronas de disparo). Solo se inhiben brevemente para permitir que se dispare una sacada." },
+      { id: 34, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a los circuitos de la corteza cerebelosa?:", options: { a: "Las fibras trepadoras establecen sinapsis inhibidoras en las dendritas de las células de Purkinje.", b: "Las fibras musgosas establecen sinapsis inhibidoras en las dendritas de las células granulosas.", c: "Las fibras trepadoras tienen su origen en el complejo olivar inferior contralateral.", d: "Las fibras paralelas establecen sinapsis inhibidoras en las dendritas de las interneuronas de Golgi, estrelladas y en cesto.", e: "Las interneuronas estrelladas y en cesto inhiben a las células granulosas." }, answer: "c", explanation: "Las fibras trepadoras proceden exclusivamente del complejo olivar inferior contralateral y forman sinapsis excitadoras (glutamatérgicas) muy potentes sobre las dendritas de las células de Purkinje (espiga compleja)." },
+      { id: 35, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto al vestibulocerebelo?:", options: { a: "La disfunción del vestibulocerebelo desencadena una ataxia del tronco.", b: "Las fibras vestibulocerebelosas secundarias proyectan en la corteza del nódulo/língula.", c: "Las fibras fastigiovestibulares y fastigiorreticulares contralaterales discurren por el fascículo uncinado.", d: "Las células de Purkinje de la corteza del nódulo/úvula proyectan en el núcleo fastigio ipsilateral.", e: "La corteza del lóbulo floculonodular proyecta directamente en los núcleos vestibulares ipsilaterales." }, answer: "b", explanation: "Las fibras vestibulocerebelosas secundarias proceden de los núcleos vestibulares y terminan principalmente en el nódulo y flóculo (lóbulo floculonodular y úvula), no en la língula." },
+      { id: 36, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a las conexiones del espinocerebelo?:", options: { a: "Las fibras interposito-olivares proyectan en los núcleos olivares accesorios contralaterales.", b: "Las fibras fastigioespinales son contralaterales.", c: "Las fibras fastigiotalámicas proyectan en el núcleo ventral lateral contralateral del tálamo.", d: "Las fibras interpositorrúbricas proyectan en la porción parvocelular del núcleo rojo contralateral.", e: "El paravermis a través de sus aferencias controla la musculatura de las extremidades." }, answer: "d", explanation: "Los núcleos interpósitos (globoso y emboliforme) proyectan sobre la porción magnocelular del núcleo rojo contralateral (origen del haz rubroespinal). Es el núcleo dentado el que proyecta a la porción parvocelular." },
+      { id: 37, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto al corticocerebelo o cerebrocerebelo?:", options: { a: "Las fibras olivocerebelosas proceden del núcleo olivar principal contralateral.", b: "El núcleo dentado proyecta en la porción magnocelular del núcleo rojo contralateral.", c: "La proyección pontocerebelosa que discurre por el pedúnculo cerebeloso medio es ipsilateral.", d: "La lesión del hemisferio cerebeloso ocasiona déficits motores en el lado contralateral del cuerpo.", e: "Las eferencias dentadoolivares discurren por el pedúnculo cerebeloso inferior." }, answer: "a", explanation: "El cerebrocerebelo recibe fibras trepadoras olivocerebelosas desde el núcleo olivar principal contralateral (triángulo de Guillain-Mollaret). El dentado va a la porción parvocelular, la pontocerebelosa es cruzada, la lesión es ipsilateral y las dentadoolivares salen por el PCS." },
+      { id: 38, text: "¿Cuál de las siguientes arterias participa en la irrigación del complejo olivar inferior?:", options: { a: "Arteria vertebral.", b: "Arteria cerebelosa posteroinferior (PICA).", c: "Arteria cerebelosa anteroinferior (AICA).", d: "Arteria espinal anterior.", e: "Arteria coroidea posterior." }, answer: "a", explanation: "El complejo olivar inferior se sitúa en la región ventrolateral/paramediana del bulbo raquídeo y está irrigado por ramas perforantes de la arteria vertebral (y en parte de la espinal anterior)." },
+      { id: 39, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto al diencéfalo?:", options: { a: "El cuerpo calloso se sitúa en el techo del tercer ventrículo.", b: "La estría terminal conecta con el brazo anterior de la cápsula interna.", c: "En un corte sagital, el subtálamo se encuentra situado entre el tálamo y el mesencéfalo.", d: "La comisura anterior y la lámina terminalis forman la pared lateral del tercer ventrículo.", e: "Los plexos coroideos del tercer ventrículo se localizan en su suelo." }, answer: "c", explanation: "El subtálamo ocupa una posición ventral al tálamo y dorsal al mesencéfalo (tegmento mesencefálico)." },
+      { id: 40, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a las conexiones entre el tálamo y la corteza cerebral?:", options: { a: "El núcleo reticular recibe colaterales inhibitorias de las fibras corticotalámicas y talamocorticales.", b: "Las fibras corticotalámicas parten de la capa V de la corteza cerebral.", c: "El núcleo reticular mantiene conexiones inhibitorias con la corteza cerebral.", d: "Las proyecciones talamocorticales son siempre ipsilaterales.", e: "Las fibras talamocorticales proyectan en la capa VI de la corteza cerebral." }, answer: "d", explanation: "Las proyecciones talamocorticales son siempre ipsilaterales. El reticular recibe colaterales excitadoras, no proyecta a la corteza, las corticotalámicas salen de la capa VI y las talamocorticales llegan sobre todo a la capa IV." },
+      { id: 41, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto al tálamo?:", options: { a: "El núcleo ventral lateral recibe proyecciones ipsilaterales del cerebelo.", b: "El núcleo ventral anterior proyecta en la corteza motora primaria.", c: "El núcleo anterior proyecta en la corteza cingular.", d: "La porción magnocelular y parvocelular del núcleo dorsomedial proyecta en la amígdala corticomedial.", e: "La proyección de los núcleos intralaminares en la corteza cingular colabora en la respuesta motora asociada al dolor." }, answer: "c", explanation: "El núcleo anterior del tálamo forma parte del circuito de Papez y proyecta directamente al giro cingular (áreas 23 y 24)." },
+      { id: 42, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a la vía visual?:", options: { a: "El núcleo geniculado lateral está formado por seis capas celulares.", b: "Las hemirretinas temporal derecha y nasal izquierda proyectan sobre el núcleo geniculado lateral derecho.", c: "Los axones que proceden de la hemirretina nasal acaban en las capas 1, 4 y 6 del núcleo geniculado lateral ipsilateral.", d: "El hemicampo visual izquierdo se proyecta en el área 17 del hemisferio cerebral derecho.", e: "Una lesión de las fibras que se cruzan en el quiasma óptico provocaría una pérdida de visión de los hemicampos visuales temporales." }, answer: "c", explanation: "Los axones de la hemirretina nasal se decusan en el quiasma óptico y terminan en las capas 1, 4 y 6 del núcleo geniculado lateral contralateral, no ipsilateral." },
+      { id: 43, text: "¿Cuál de los siguientes núcleos del hipotálamo NO pertenece a la región supraquiasmática?:", options: { a: "Núcleo anterior.", b: "Núcleo supraóptico.", c: "Núcleo paraventricular.", d: "Núcleo arcuato.", e: "Núcleo supraquiasmático." }, answer: "d", explanation: "El núcleo arcuato (infundibular) pertenece a la región tuberal (media), no a la región supraquiasmática (anterior)." },
+      { id: 44, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto al hipotálamo?:", options: { a: "La estimulación del núcleo dorsomedial provoca conductas de placer que duran el tiempo en el que se mantiene la estimulación.", b: "El fascículo telencefálico medial atraviesa la zona hipotalámica lateral.", c: "El núcleo supraóptico recibe aferencias directas de la retina.", d: "El núcleo arcuato proyecta en la neurohipófisis por el tracto supraopticohipofisario.", e: "El fascículo mamilotalámico proyecta en el núcleo dorsomedial del tálamo." }, answer: "b", explanation: "El fascículo telencefálico medial (FTM) discurre longitudinalmente a través de la zona hipotalámica lateral conectando áreas límbicas con el tronco del encéfalo." },
+      { id: 45, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto al subtálamo?:", options: { a: "Las fibras cerebelotalámicas discurren por el fascículo talámico.", b: "Las fibras del fascículo lenticular y del asa lenticular se originan en el globo pálido medial.", c: "El fascículo talámico proyecta sobre los núcleos ventral anterior y ventral lateral del tálamo.", d: "La zona incerta se sitúa entre el núcleo subtalámico y la sustancia nigra.", e: "El fascículo lenticular atraviesa el brazo posterior de la cápsula interna." }, answer: "d", explanation: "La zona incerta se sitúa dorsal al núcleo subtalámico (entre el tálamo y el núcleo subtalámico), separada del núcleo subtalámico por el fascículo lenticular (H2). No está entre el NST y la sustancia negra." },
+      { id: 46, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a las conexiones del globo pálido?:", options: { a: "En la vía indirecta, el globo pálido lateral proyecta eferencias GABAérgicas en el núcleo subtalámico.", b: "En la vía directa, la proyección del estriado sobre el globo pálido medial y la sustancia nigra-porción reticular- provoca la desinhibición del tálamo.", c: "En la vía indirecta se produce una inhibición del núcleo subtalámico.", d: "El globo pálido medial junto con la sustancia nigra-porción reticular- constituyen los núcleos de salida de los circuitos de los núcleos basales.", e: "El globo pálido medial y lateral reciben aferencias GABAérgicas del estriado." }, answer: "c", explanation: "En la vía indirecta el estriado inhibe al GPl, lo que desinhibe (activa) al núcleo subtalámico, no lo inhibe." },
+      { id: 47, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a los circuitos de los núcleos basales?:", options: { a: "En la enfermedad de Parkinson la destrucción de la porción compacta de la sustancia negra conduce a una inhibición de la vía indirecta y excitación de la vía directa.", b: "Los axones de las neuronas espinosas medias del estriado con receptores de dopamina tipo D2 proyectan en el globo pálido medial.", c: "En la vía directa la sustancia negra -porción reticulada- recibe aferencias GABAérgicas del globo pálido lateral.", d: "Las fibras corticosubtalámicas inhiben el núcleo subtalámico.", e: "En la corea de Huntington hay una degeneración selectiva de las neuronas espinosas medias del estriado con receptores de dopamina tipo D2." }, answer: "e", explanation: "En la enfermedad de Huntington degeneran precozmente las neuronas espinosas medias estriatales D2 de la vía indirecta, produciendo desinhibición talámica y movimientos coreiformes." },
+      { id: 48, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a los circuitos de los núcleos basales?:", options: { a: "En el hemibalismo hay una lesión del núcleo subtalámico.", b: "La vía directa disminuye la actividad de la corteza cerebral motora.", c: "La bradicinesia es un síntoma que se asocia con una desinhibición de la vía directa.", d: "Las fibras nigroestriadas actúan activando la vía indirecta e inhibiendo la vía directa.", e: "El núcleo subtalámico inhibe al globo pálido medial y a la sustancia negra porción reticular." }, answer: "a", explanation: "La lesión (habitualmente vascular) del núcleo subtalámico produce hemibalismo contralateral por pérdida de la excitación sobre GPm/SNr." },
+      { id: 49, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a las siguientes conexiones límbicas?:", options: { a: "Los campos CA hipocámpicos conectan por el fórnix precomisural con los núcleos septales y accumbens.", b: "La vía amigdalófuga ventral proyecta en la zona hipotalámica lateral.", c: "El fórnix postcomisural proyecta en el núcleo mamilar medial.", d: "La estría terminal conecta la amígdala basolateral con los núcleos septales y el núcleo accumbens.", e: "Las fibras del cíngulo proyectan en la corteza entorrinal." }, answer: "d", explanation: "La estría terminal se origina principalmente en la amígdala corticomedial (no basolateral) y rodea el núcleo caudado para llegar al hipotálamo y núcleos septales." },
+      { id: 50, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a la formación hipocampal?:", options: { a: "El subículo es el punto de entrada de las aferencias a la formación hipocampal.", b: "La corteza entorrinal es el origen de la vía perforante.", c: "Las neuronas granulares de la circunvolución dentada son el principal destino de la vía perforante.", d: "Su disfunción provoca amnesia anterógrada.", e: "El subículo es un área de transición entre el hipocampo y la corteza entorrinal." }, answer: "a", explanation: "El subículo es la principal estación de salida del hipocampo (junto con CA1), no el punto de entrada (que es la corteza entorrinal vía perforante)." },
+      { id: 51, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a los circuitos intrahipocampales?:", options: { a: "Las fibras musgosas son los axones de las neuronas granulares de la circunvolución dentada que hacen sinapsis con las dendritas de las neuronas piramidales de CA3.", b: "Constituyen el fundamento de los potenciales a largo plazo (LTP) en los procesos relacionados con la conducta.", c: "Los colaterales de Schaffer son los axones de las neuronas piramidales de CA3 que hacen sinapsis con las dendritas de las neuronas piramidales del subículo.", d: "El subículo recibe aferencias del campo CA3.", e: "El campo CA3 proyecta en la corteza entorrinal." }, answer: "a", explanation: "Circuito trisináptico clásico: corteza entorrinal -> (vía perforante) -> giro dentado -> (fibras musgosas) -> CA3 -> (colaterales de Schaffer) -> CA1 -> subículo -> entorrinal." },
+      { id: 52, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto al complejo amigdalino?:", options: { a: "El núcleo corticomedial o medial recibe proyecciones de la vía olfatoria por la estría olfatoria lateral.", b: "La destrucción de la amígdala se asocia con agresividad.", c: "Las conexiones recíprocas del núcleo central con la formación hipocampal son responsables de que acontecimientos emocionalmente significativos sean recordados.", d: "Las respuestas viscerales y vegetativas se originan en el núcleo basolateral de la amígdala.", e: "El núcleo basolateral mantiene conexiones recíprocas con la corteza cingular." }, answer: "a", explanation: "El grupo corticomedial de la amígdala recibe aferencias directas del bulbo olfatorio a través de la estría olfatoria lateral." },
+      { id: 53, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a la vía olfatoria?:", options: { a: "La corteza entorrinal recibe proyecciones directas de la vía olfatoria por la estría olfatoria lateral.", b: "La corteza olfatoria primaria se sitúa en el uncus.", c: "El núcleo olfatorio anterior proyecta por la estría olfatoria medial y la comisura anterior en el bulbo olfatorio contralateral.", d: "Las neuronas del bulbo olfatorio proyectan por la estría olfatoria lateral en el tubérculo olfatorio.", e: "La corteza olfatoria secundaria es responsable de la capacidad que tienen los olores para evocar recuerdos." }, answer: "e", explanation: "La capacidad de los olores para evocar recuerdos se debe fundamentalmente a las conexiones directas con la corteza entorrinal/hipocampo y amígdala (no solo a la corteza olfatoria secundaria/orbitofrontal)." },
+      { id: 54, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a las áreas de la corteza cerebral?:", options: { a: "El córtex prefrontal se relaciona funcionalmente con la personalidad del individuo.", b: "La lesión del área de Wernicke del hemisferio dominante produce incapacidad de comprensión del lenguaje hablado y escrito.", c: "La lesión del área 4 produce síndrome de neurona motora superior.", d: "La lesión del área somatosensorial primaria produce pérdida táctil o astereognosia.", e: "El área de Broca se corresponde con las áreas 44 y 45." }, answer: "d", explanation: "La astereognosia pura es característica de la lesión de la corteza somatosensorial de asociación (áreas 5 y 7), aunque una lesión de SI también afecta gravemente el tacto discriminativo." },
+      { id: 55, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a las áreas de Brodmann de la corteza cerebral?:", options: { a: "El área 6 inicia y ejecuta los movimientos de la mitad contralateral del cuerpo.", b: "En las áreas 5 y 7 proyecta la sensibilidad procedente de los núcleos ventral posteromedial y ventral posterolateral del tálamo.", c: "La corteza prefrontal se corresponde con las áreas de la 13 a la 16.", d: "La lesión de las áreas 18 y 19 produce agnosia visual y cromática.", e: "El área olfatoria primaria se corresponde con el área 28." }, answer: "d", explanation: "Las áreas 18 y 19 corresponden a la corteza visual asociativa (V2, V3, etc.), cuya lesión produce agnosia visual y acromatopsia/agnosia cromática. (Las 13-16 son ínsula, 5 y 7 son somatosensorial secundaria/asociativa, 28 es entorrinal)." },
+      { id: 56, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a la sustancia blanca de los hemisferios cerebrales?:", options: { a: "Las fibras corticonucleares discurren por la rodilla de la cápsula interna.", b: "La cápsula extrema se dispone entre el claustro y el lóbulo de la ínsula.", c: "El \"forceps minor\" representa las fibras más arqueadas del esplenio o rodete del cuerpo calloso.", d: "Las fibras frontopontinas discurren por el brazo anterior de la cápsula interna.", e: "Las radiaciones auditivas discurren por el brazo sublenticular de la cápsula interna." }, answer: "c", explanation: "El fórceps menor (forceps minor) nace de la rodilla del cuerpo calloso y se dirige a los lóbulos frontales. Del esplenio o rodete nace el forceps major." },
+      { id: 57, text: "Las fibras de asociación del \"fascículo longitudinal superior\" de la sustancia blanca de los hemisferios cerebrales conectan:", options: { a: "Las cortezas frontal, parietal y occipital.", b: "Las cortezas frontal y temporal.", c: "Las cortezas frontal, temporal y occipital.", d: "Las cortezas cingular y parahipocampal.", e: "Las cortezas temporal y occipital." }, answer: "a", explanation: "El fascículo longitudinal superior es una gran vía de asociación larga que conecta los lóbulos frontal, parietal y occipital (y el arqueado une temporal con frontal)." },
+      { id: 58, text: "¿Cuál de las siguientes afirmaciones es FALSA respecto a las arterias cerebrales?:", options: { a: "Las arterias perforantes anteromediales del polígono de Willis irrigan los núcleos basales.", b: "Las arterias pericallosa y callosomarginal son ramas de la arteria cerebral anterior.", c: "Las arterias lenticuloestriadas participan en la irrigación de los núcleos basales y la cápsula interna.", d: "La arteria calcarina es la rama terminal de la arteria cerebral posterior.", e: "El área de Broca está irrigada por ramas ascendentes de la arteria cerebral media en su segmento M4." }, answer: "a", explanation: "Las arterias perforantes anteromediales (ramas de ACA y comunicante anterior) irrigan principalmente el hipotálamo anterior, quiasma y parte del caudado/cápsula interna anterior, pero el núcleo principal de los ganglios basales depende de las lenticuloestriadas (anterolaterales) de la ACM." },
+      { id: 59, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a las arterias cerebrales?:", options: { a: "El tálamo está irrigado por las talamoperforantes y talamogeniculadas de la arteria cerebral media.", b: "Una oclusión de ramas ascendentes del segmento M4 de la arteria cerebral media ocasionaría déficits motores y sensitivos en la extremidad inferior contralateral.", c: "El hipotálamo está irrigado por ramas perforantes de la arteria cerebral anterior y de la arteria cerebral media.", d: "La arteria cerebral media en su segmento M1 irriga el lóbulo de la ínsula.", e: "Una oclusión de la arteria calcarina ocasionaría una hemianopsia homónima contralateral con visión macular indemne." }, answer: "e", explanation: "La oclusión de la arteria calcarina (rama de la ACP) provoca hemianopsia homónima contralateral respetando frecuentemente la mácula gracias a la irrigación colateral de la ACM en el polo occipital." },
+      { id: 60, text: "¿Cuál de las siguientes afirmaciones es CIERTA respecto a las venas cerebrales?:", options: { a: "La vena anastomótica de Trolard conecta la vena cerebral media profunda con el seno sagital superior.", b: "La vena anastomótica de Labbé conecta la vena cerebral media profunda con el seno venoso transverso.", c: "La vena cerebral magna de Galeno se forma de la confluencia de las dos venas cerebrales internas.", d: "Las dos venas basales de Rosenthal desembocan en el seno recto.", e: "El seno venoso sagital inferior drena sobre la confluencia de los senos." }, answer: "c", explanation: "La vena cerebral magna de Galeno se forma principalmente por la confluencia de las dos venas cerebrales internas (recibiendo también las venas basales de Rosenthal) y desemboca en el seno recto." }
+    ];
+
+    // =========================================================================
+    // CONSTANTES Y ESTADO PERSISTENTE (localStorage)
+    // =========================================================================
+    const STORAGE_KEY = 'neuro_2026_1_progress';
+    const POINTS_CORRECT = 0.1;
+    const POINTS_WRONG = 0.033;
+    const MAX_SCORE = ALL_QUESTIONS.length * POINTS_CORRECT; // 5.20
+
+    let state = {
+      mode: 'instant',          // 'instant' | 'exam'
+      reviewFilter: 'all',      // 'all' | 'wrong' | 'blank'
+      answers: {},              // { [id]: 'a'|'b'|'c'|'d'|'e' }
+      blanks: {},               // { [id]: true }  -> explícitamente dejadas en blanco
+      currentIndex: 0,
+      finished: false,
+      finishedAt: null,
+      theme: 'dark'
+    };
+
+    let activeQuestions = [];
+    let saveToastTimer = null;
+
+    // =========================================================================
+    // CARGA Y AUTOGUARDADO (servidor + caché local)
+    // =========================================================================
+    let pendingServerSave = false;
+    let pendingShowToast = false;
+    let serverSaveTimer = null;
+
+    function normalizeState(parsed) {
+      return {
+        ...state,
+        ...parsed,
+        mode: parsed.mode === 'exam' ? 'exam' : 'instant',
+        reviewFilter: ['all', 'wrong', 'blank'].includes(parsed.reviewFilter) ? parsed.reviewFilter : 'all',
+        answers: (parsed.answers && typeof parsed.answers === 'object' && !Array.isArray(parsed.answers)) ? parsed.answers : {},
+        blanks: (parsed.blanks && typeof parsed.blanks === 'object' && !Array.isArray(parsed.blanks)) ? parsed.blanks : {},
+        currentIndex: Number.isInteger(parsed.currentIndex) && parsed.currentIndex >= 0 ? parsed.currentIndex : 0,
+        finished: Boolean(parsed.finished),
+        finishedAt: typeof parsed.finishedAt === 'string' ? parsed.finishedAt : null,
+        theme: parsed.theme === 'light' ? 'light' : 'dark'
+      };
+    }
+
+    function loadLocalProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state = normalizeState(parsed);
+          applyTheme(state.theme);
+          return true;
+        }
+      } catch (e) {
+        console.warn('Error cargando localStorage:', e);
+      }
+      return false;
+    }
+
+    // Devuelve el estado del servidor, null si no hay nada guardado,
+    // o undefined si el servidor no está disponible.
+    async function loadServerProgress() {
+      try {
+        const res = await fetch('/api/state', {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const parsed = await res.json();
+        if (parsed && typeof parsed === 'object') {
+          state = normalizeState(parsed);
+          applyTheme(state.theme);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          return parsed;
+        }
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        return null;
+      } catch (e) {
+        console.warn('Error cargando progreso del servidor:', e);
+        return undefined;
+      }
+    }
+
+    function showSaveIndicator(message, ok) {
+      const ind = document.getElementById('save-indicator');
+      ind.className = `inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full font-medium opacity-0 transition-opacity duration-300 ${ok ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'}`;
+      ind.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-500' : 'bg-amber-500'}"></span> ${message}`;
+      void ind.offsetWidth;
+      ind.classList.remove('opacity-0');
+      ind.classList.add('opacity-100');
+      clearTimeout(saveToastTimer);
+      saveToastTimer = setTimeout(() => {
+        ind.classList.remove('opacity-100');
+        ind.classList.add('opacity-0');
+      }, ok ? 1800 : 3500);
+    }
+
+    function saveProgress(showToast = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Error guardando localStorage:', e);
+      }
+      pendingServerSave = true;
+      if (showToast) pendingShowToast = true;
+      clearTimeout(serverSaveTimer);
+      serverSaveTimer = setTimeout(flushServerSave, 400);
+    }
+
+    async function flushServerSave(useKeepalive = false) {
+      if (!pendingServerSave) return;
+      pendingServerSave = false;
+      const show = pendingShowToast;
+      pendingShowToast = false;
+      clearTimeout(serverSaveTimer);
+      try {
+        const res = await fetch('/api/state', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state),
+          keepalive: useKeepalive
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (show) showSaveIndicator('Progreso guardado', true);
+      } catch (e) {
+        console.warn('Error guardando progreso en el servidor:', e);
+        if (show) showSaveIndicator('Sin conexión: guardado solo aquí', false);
+      }
+    }
+
+    window.addEventListener('pagehide', () => {
+      if (pendingServerSave) flushServerSave(true);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && pendingServerSave) flushServerSave(true);
+    });
+
+    function formatScore(num, decimals = 3) {
+      return num.toFixed(decimals).replace('.', ',');
+    }
+
+    // =========================================================================
+    // TEMA CLARO / OSCURO
+    // =========================================================================
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (theme === 'dark') {
+        html.classList.add('dark');
+        icon.textContent = '☀️';
+      } else {
+        html.classList.remove('dark');
+        icon.textContent = '🌙';
+      }
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(state.theme);
+      saveProgress();
+    }
+
+    // =========================================================================
+    // LISTA ACTIVA
+    // =========================================================================
+    function rebuildActiveQuestions() {
+      if (state.reviewFilter === 'wrong') {
+        activeQuestions = ALL_QUESTIONS.filter(q => {
+          const ans = state.answers[q.id];
+          return ans && ans !== q.answer;
+        });
+      } else if (state.reviewFilter === 'blank') {
+        activeQuestions = ALL_QUESTIONS.filter(q => !state.answers[q.id]);
+      } else {
+        activeQuestions = [...ALL_QUESTIONS];
+      }
+      if (state.currentIndex >= activeQuestions.length) {
+        state.currentIndex = Math.max(0, activeQuestions.length - 1);
+      }
+    }
+
+    // =========================================================================
+    // PANTALLAS
+    // =========================================================================
+    function showStartScreen() {
+      document.getElementById('start-screen').classList.remove('hidden');
+      document.getElementById('quiz-screen').classList.add('hidden');
+      document.getElementById('results-screen').classList.add('hidden');
+      const sw = document.getElementById('header-mode-switch');
+      sw.classList.add('hidden');
+      sw.classList.remove('flex');
+      updateResumeBanner();
+    }
+
+    function updateResumeBanner() {
+      const answeredCount = Object.keys(state.answers).length;
+      const blankMarkedCount = Object.keys(state.blanks).length;
+      const banner = document.getElementById('resume-banner');
+      if (answeredCount > 0 || blankMarkedCount > 0 || state.finished) {
+        banner.classList.remove('hidden');
+        const modeTxt = state.mode === 'instant' ? 'Pregunta a pregunta' : 'Simulacro';
+        const statusTxt = state.finished
+          ? 'Examen finalizado'
+          : `${answeredCount} respondidas · ${blankMarkedCount} en blanco`;
+        document.getElementById('resume-banner-text').textContent = `Modo: ${modeTxt} · ${statusTxt}`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function resumeSavedQuiz() {
+      rebuildActiveQuestions();
+      if (state.finished && state.reviewFilter === 'all') {
+        showResultsScreen();
+      } else {
+        showQuizScreen();
+      }
+    }
+
+    function startWithMode(mode) {
+      state.mode = mode;
+      state.reviewFilter = 'all';
+      state.finished = false;
+      state.finishedAt = null;
+      rebuildActiveQuestions();
+      saveProgress();
+      showQuizScreen();
+    }
+
+    function switchMode(newMode) {
+      if (state.mode === newMode) return;
+      state.mode = newMode;
+      saveProgress();
+      updateHeaderModeSwitch();
+      renderQuestion();
+      renderNavigatorGrid();
+      updateStats();
+    }
+
+    function updateHeaderModeSwitch() {
+      const sw = document.getElementById('header-mode-switch');
+      sw.classList.remove('hidden');
+      sw.classList.add('flex');
+      const btnInst = document.getElementById('hdr-mode-instant');
+      const btnExam = document.getElementById('hdr-mode-exam');
+      if (state.mode === 'instant') {
+        btnInst.className = 'px-2.5 py-1.5 rounded-lg bg-cyan-600 text-white shadow-sm transition-all';
+        btnExam.className = 'px-2.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all';
+      } else {
+        btnExam.className = 'px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white shadow-sm transition-all';
+        btnInst.className = 'px-2.5 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all';
+      }
+    }
+
+    function showQuizScreen() {
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('results-screen').classList.add('hidden');
+      document.getElementById('quiz-screen').classList.remove('hidden');
+
+      const fBadge = document.getElementById('filter-status-badge');
+      const btnAll = document.getElementById('btn-show-all');
+      if (state.reviewFilter === 'wrong') {
+        fBadge.textContent = `Repasando falladas (${activeQuestions.length})`;
+        fBadge.classList.remove('hidden');
+        btnAll.classList.remove('hidden');
+      } else if (state.reviewFilter === 'blank') {
+        fBadge.textContent = `Repasando en blanco (${activeQuestions.length})`;
+        fBadge.classList.remove('hidden');
+        btnAll.classList.remove('hidden');
+      } else {
+        fBadge.classList.add('hidden');
+        btnAll.classList.add('hidden');
+      }
+
+      updateHeaderModeSwitch();
+      renderQuestion();
+      renderNavigatorGrid();
+      updateStats();
+    }
+
+    function resetFilterToAll() {
+      state.reviewFilter = 'all';
+      state.currentIndex = 0;
+      rebuildActiveQuestions();
+      saveProgress();
+      showQuizScreen();
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE PREGUNTA
+    // =========================================================================
+    function renderQuestion() {
+      if (activeQuestions.length === 0) return;
+      const q = activeQuestions[state.currentIndex];
+      const userAns = state.answers[q.id];
+      const isMarkedBlank = Boolean(state.blanks[q.id]) && !userAns;
+      const hasAnswered = userAns !== undefined;
+
+      // En modo inmediato: si el usuario ha respondido una opción, se corrige al instante.
+      // Si la dejó en blanco explícitamente, NO se bloquea (puede cambiarla/responderla más tarde).
+      const showCorrection = (state.mode === 'instant' && hasAnswered) || state.finished;
+      const isLocked = (state.mode === 'instant' && hasAnswered) || state.finished;
+
+      document.getElementById('q-number-badge').textContent = `Pregunta #${q.id}`;
+      document.getElementById('q-text').textContent = q.text;
+      document.getElementById('q-blank-badge').classList.toggle('hidden', !isMarkedBlank);
+
+      // Progreso
+      document.getElementById('stat-progress').textContent = `${state.currentIndex + 1} / ${activeQuestions.length}`;
+      const pct = ((state.currentIndex + 1) / activeQuestions.length) * 100;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+
+      // Opciones a–e
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+
+      ['a', 'b', 'c', 'd', 'e'].forEach(letter => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isLocked;
+
+        let cls = 'option-card w-full text-left p-3.5 sm:p-4 rounded-xl border flex items-start gap-3 sm:gap-3.5 text-sm sm:text-base ';
+        let badgeCls = 'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 uppercase ';
+
+        if (showCorrection) {
+          if (letter === q.answer) {
+            cls += 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500 text-emerald-900 dark:text-emerald-100 ring-1 ring-emerald-500/40';
+            badgeCls += 'bg-emerald-600 text-white';
+          } else if (letter === userAns && userAns !== q.answer) {
+            cls += 'bg-rose-50 dark:bg-rose-500/15 border-rose-500 text-rose-900 dark:text-rose-100 ring-1 ring-rose-500/40';
+            badgeCls += 'bg-rose-600 text-white';
+          } else {
+            cls += 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500 opacity-75';
+            badgeCls += 'bg-slate-200 dark:bg-slate-800 text-slate-500';
+          }
+        } else {
+          if (letter === userAns) {
+            cls += 'bg-indigo-50 dark:bg-indigo-500/20 border-indigo-500 text-indigo-950 dark:text-indigo-100 ring-1 ring-indigo-500/40 cursor-pointer';
+            badgeCls += 'bg-indigo-600 text-white';
+          } else {
+            cls += 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/10 cursor-pointer';
+            badgeCls += 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+          }
+        }
+
+        btn.className = cls;
+        btn.onclick = () => selectAnswer(letter);
+        btn.innerHTML = `
+          <span class="${badgeCls}">${letter}</span>
+          <span class="leading-snug flex-1">${q.options[letter]}</span>
+        `;
+        container.appendChild(btn);
+      });
+
+      // Explicación médica
+      const expBox = document.getElementById('explanation-box');
+      const expIcon = document.getElementById('explanation-icon');
+      const expTitle = document.getElementById('explanation-title');
+      const expText = document.getElementById('explanation-text');
+
+      if (showCorrection) {
+        expBox.classList.remove('hidden');
+        expText.textContent = q.explanation;
+
+        if (!hasAnswered) {
+          expBox.className = 'fade-in rounded-xl p-4 sm:p-5 border mb-6 bg-amber-50/70 dark:bg-amber-500/10 border-amber-300 dark:border-amber-500/30';
+          expIcon.textContent = '⏭️';
+          expTitle.textContent = `En blanco (0 pts) · Respuesta correcta: (${q.answer})`;
+          expTitle.className = 'text-sm font-bold text-amber-800 dark:text-amber-300';
+        } else if (userAns === q.answer) {
+          expBox.className = 'fade-in rounded-xl p-4 sm:p-5 border mb-6 bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-300 dark:border-emerald-500/30';
+          expIcon.textContent = '✅';
+          expTitle.textContent = `¡Correcto! (+0,100 pts) · Opción (${q.answer})`;
+          expTitle.className = 'text-sm font-bold text-emerald-800 dark:text-emerald-300';
+        } else {
+          expBox.className = 'fade-in rounded-xl p-4 sm:p-5 border mb-6 bg-rose-50/70 dark:bg-rose-500/10 border-rose-300 dark:border-rose-500/30';
+          expIcon.textContent = '❌';
+          expTitle.textContent = `Incorrecto (−0,033 pts) · Marcaste (${userAns}), la correcta es (${q.answer})`;
+          expTitle.className = 'text-sm font-bold text-rose-800 dark:text-rose-300';
+        }
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      // Controles
+      document.getElementById('btn-prev').disabled = state.currentIndex === 0;
+
+      // Botón "Dejar en blanco" visible mientras la pregunta no esté bloqueada (corregida en inmediato o examen finalizado)
+      const btnBlank = document.getElementById('btn-leave-blank');
+      btnBlank.classList.toggle('hidden', isLocked);
+      btnBlank.textContent = isMarkedBlank ? '⏭️ En blanco (Siguiente →)' : '⏭️ Dejar en blanco';
+
+      const btnNext = document.getElementById('btn-next');
+      if (state.currentIndex === activeQuestions.length - 1) {
+        btnNext.textContent = state.finished ? 'Ver resultados' : 'Finalizar y corregir ✓';
+      } else {
+        btnNext.textContent = 'Siguiente →';
+      }
+
+      document.getElementById('btn-finish-exam').textContent = state.finished
+        ? 'Ver resultados finales'
+        : 'Finalizar y corregir examen ✓';
+
+      updateNavigatorGridHighlight();
+    }
+
+    function selectAnswer(letter) {
+      const q = activeQuestions[state.currentIndex];
+      if (state.finished) return;
+      if (state.mode === 'instant' && state.answers[q.id] !== undefined) return;
+      state.answers[q.id] = letter;
+      delete state.blanks[q.id]; // Si estaba en blanco, ahora pasa a respondida
+      saveProgress();
+      renderQuestion();
+      updateStats();
+    }
+
+    // Marcar explícitamente como dejada en blanco (0 puntos, permite avanzar y cambiar después)
+    function markAsBlank() {
+      const q = activeQuestions[state.currentIndex];
+      if (state.finished) return;
+      if (state.mode === 'instant' && state.answers[q.id] !== undefined) return;
+      delete state.answers[q.id];
+      state.blanks[q.id] = true;
+      saveProgress();
+      updateStats();
+      updateNavigatorGridHighlight();
+
+      // Avanza automáticamente a la siguiente pregunta si no es la última
+      if (state.currentIndex < activeQuestions.length - 1) {
+        state.currentIndex++;
+        saveProgress(false);
+        renderQuestion();
+      } else {
+        renderQuestion();
+      }
+    }
+
+    function prevQuestion() {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        saveProgress(false);
+        renderQuestion();
+      }
+    }
+
+    function nextQuestion() {
+      if (state.currentIndex < activeQuestions.length - 1) {
+        state.currentIndex++;
+        saveProgress(false);
+        renderQuestion();
+      } else {
+        finishExam();
+      }
+    }
+
+    function jumpToQuestion(idx) {
+      state.currentIndex = idx;
+      saveProgress(false);
+      renderQuestion();
+    }
+
+    // =========================================================================
+    // NAVEGADOR RÁPIDO (1–7, 16–60)
+    // =========================================================================
+    function renderNavigatorGrid() {
+      const grid = document.getElementById('question-grid');
+      grid.innerHTML = '';
+      activeQuestions.forEach((q, idx) => {
+        const btn = document.createElement('button');
+        btn.id = `nav-btn-${idx}`;
+        btn.textContent = q.id;
+        btn.onclick = () => jumpToQuestion(idx);
+        grid.appendChild(btn);
+      });
+      updateNavigatorGridHighlight();
+    }
+
+    function updateNavigatorGridHighlight() {
+      activeQuestions.forEach((q, idx) => {
+        const btn = document.getElementById(`nav-btn-${idx}`);
+        if (!btn) return;
+        const ans = state.answers[q.id];
+        const isBlank = Boolean(state.blanks[q.id]) && !ans;
+        let cls = 'h-8 sm:h-7 rounded-md text-[11px] font-bold transition-all active:scale-95 ';
+
+        if (ans === undefined) {
+          if (isBlank) {
+            cls += 'bg-amber-400 text-amber-950 border border-amber-500 ';
+          } else {
+            cls += 'bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 ';
+          }
+        } else if (state.mode === 'exam' && !state.finished) {
+          cls += 'bg-indigo-600 text-white border border-indigo-700 ';
+        } else if (ans === q.answer) {
+          cls += 'bg-emerald-500 text-white border border-emerald-600 ';
+        } else {
+          cls += 'bg-rose-500 text-white border border-rose-600 ';
+        }
+
+        if (idx === state.currentIndex) {
+          cls += 'ring-2 ring-cyan-400 ring-offset-1 dark:ring-offset-slate-900 scale-105';
+        }
+        btn.className = cls;
+      });
+    }
+
+    // =========================================================================
+    // ESTADÍSTICAS Y NOTA
+    // =========================================================================
+    function computeStats(questionsList) {
+      let correct = 0, wrong = 0, blank = 0, answered = 0;
+      questionsList.forEach(q => {
+        const ans = state.answers[q.id];
+        if (ans === undefined) {
+          blank++;
+        } else {
+          answered++;
+          if (ans === q.answer) correct++;
+          else wrong++;
+        }
+      });
+      const score52 = (correct * POINTS_CORRECT) - (wrong * POINTS_WRONG);
+      const score60 = (score52 / MAX_SCORE) * 6.0;
+      return { correct, wrong, blank, answered, score52, score60 };
+    }
+
+    function updateStats() {
+      const s = computeStats(activeQuestions);
+      const isHiddenSimulacro = (state.mode === 'exam' && !state.finished);
+
+      const tag = document.getElementById('stat-mode-tag');
+      tag.textContent = state.finished ? 'Corregido' : (state.mode === 'instant' ? 'Inmediato' : 'Simulacro');
+
+      if (isHiddenSimulacro) {
+        document.getElementById('label-stat-1').textContent = 'Respondidas';
+        document.getElementById('stat-1').textContent = s.answered;
+        document.getElementById('stat-1').className = 'text-lg font-extrabold text-indigo-600 dark:text-indigo-400';
+
+        document.getElementById('label-stat-2').textContent = 'Corrección';
+        document.getElementById('stat-2').textContent = 'Al final';
+        document.getElementById('stat-2').className = 'text-sm font-bold text-slate-500 dark:text-slate-400 pt-1';
+
+        document.getElementById('stat-blank').textContent = s.blank;
+        document.getElementById('stat-score').textContent = '—';
+        document.getElementById('stat-score-6').textContent = '';
+      } else {
+        document.getElementById('label-stat-1').textContent = 'Aciertos (+0,1)';
+        document.getElementById('stat-1').textContent = s.correct;
+        document.getElementById('stat-1').className = 'text-lg font-extrabold text-emerald-600 dark:text-emerald-400';
+
+        document.getElementById('label-stat-2').textContent = 'Fallos (−0,033)';
+        document.getElementById('stat-2').textContent = s.wrong;
+        document.getElementById('stat-2').className = 'text-lg font-extrabold text-rose-600 dark:text-rose-400';
+
+        document.getElementById('stat-blank').textContent = s.blank;
+        document.getElementById('stat-score').textContent = formatScore(s.score52, 3);
+        document.getElementById('stat-score-6').textContent = `(/6: ${formatScore(s.score60, 2)})`;
+      }
+    }
+
+    // =========================================================================
+    // FINALIZAR Y PANTALLA DE RESULTADOS
+    // =========================================================================
+    async function finishExam() {
+      state.finished = true;
+      state.finishedAt = new Date().toISOString();
+      saveProgress();
+      showResultsScreen();
+      await flushServerSave();
+      loadLeaderboard();
+    }
+
+    function showResultsScreen() {
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('quiz-screen').classList.add('hidden');
+      document.getElementById('results-screen').classList.remove('hidden');
+      updateHeaderModeSwitch();
+
+      const s = computeStats(ALL_QUESTIONS);
+      document.getElementById('res-score-52').textContent = formatScore(s.score52, 3);
+      document.getElementById('res-score-60').textContent = formatScore(s.score60, 3);
+      document.getElementById('res-correct').textContent = s.correct;
+      document.getElementById('res-wrong').textContent = s.wrong;
+      document.getElementById('res-blank').textContent = s.blank;
+
+      const statusBadge = document.getElementById('res-status-badge');
+      const emoji = document.getElementById('results-emoji');
+      if (s.score52 >= MAX_SCORE * 0.5) {
+        statusBadge.textContent = 'APROBADO (≥ 2,60 / 5,20)';
+        statusBadge.className = 'inline-block text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300';
+        emoji.textContent = s.score60 >= 4.8 ? '🏆' : '🎓';
+      } else {
+        statusBadge.textContent = 'SUSPENSO (< 2,60 / 5,20)';
+        statusBadge.className = 'inline-block text-xs font-bold px-3 py-1 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300';
+        emoji.textContent = '📚';
+      }
+
+      const btnWrong = document.getElementById('btn-review-wrong');
+      btnWrong.textContent = `Repasar solo falladas (${s.wrong})`;
+      btnWrong.disabled = s.wrong === 0;
+
+      const btnBlank = document.getElementById('btn-review-blank');
+      btnBlank.textContent = `Repasar en blanco (${s.blank})`;
+      btnBlank.disabled = s.blank === 0;
+    }
+
+    // =========================================================================
+    // CLASIFICACIÓN (MEJORES SIMULACROS)
+    // =========================================================================
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function formatLeaderboardDate(iso) {
+      if (!iso) return '';
+      try {
+        return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function renderLeaderboard(entries) {
+      const body = document.getElementById('leaderboard-body');
+      if (!body) return;
+      if (!entries || entries.length === 0) {
+        body.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400">Aún no hay simulacros finalizados. ¡Sé el primero!</p>';
+        return;
+      }
+      body.innerHTML = entries.map((e) => {
+        const medal = e.rank === 1 ? '🥇' : e.rank === 2 ? '🥈' : e.rank === 3 ? '🥉' : `#${e.rank}`;
+        const partialBadge = e.partial
+          ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">Parcial · ${e.blank} en blanco</span>`
+          : '';
+        const meBadge = e.isMe
+          ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 dark:bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">Tú</span>'
+          : '';
+        const rowCls = e.isMe
+          ? 'border-cyan-400/60 bg-cyan-50/50 dark:bg-cyan-500/10'
+          : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/30';
+        const scoreCls = e.partial
+          ? 'text-amber-600 dark:text-amber-400'
+          : 'text-indigo-700 dark:text-indigo-300';
+        const date = formatLeaderboardDate(e.lastAt);
+        return `<div class="rounded-xl border p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 ${rowCls}">
+          <div class="flex items-center flex-wrap gap-1.5 sm:gap-2 min-w-0 flex-1">
+            <span class="w-7 text-center text-base shrink-0">${medal}</span>
+            <span class="font-bold text-sm truncate max-w-full">${escapeHtml(e.name)}</span>
+            ${meBadge}
+            ${partialBadge}
+          </div>
+          <div class="flex items-baseline gap-2 pl-9 sm:pl-0 shrink-0">
+            <span class="text-lg font-extrabold ${scoreCls}">${formatScore(e.score52, 3)}</span>
+            <span class="text-[10px] text-slate-500 dark:text-slate-400">/ 5,20 · /6: ${formatScore(e.score60, 2)}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400 pl-9 sm:pl-0 sm:justify-end">
+            <span class="text-emerald-600 dark:text-emerald-400 font-semibold">✓ ${e.correct}</span>
+            <span class="text-rose-600 dark:text-rose-400 font-semibold">✗ ${e.wrong}</span>
+            <span class="text-amber-600 dark:text-amber-400 font-semibold">○ ${e.blank}</span>
+            <span>${e.attempts} intento${e.attempts === 1 ? '' : 's'}</span>
+            ${date ? `<span>${escapeHtml(date)}</span>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    async function loadLeaderboard() {
+      const body = document.getElementById('leaderboard-body');
+      if (!body) return;
+      try {
+        const res = await fetch('/api/leaderboard', {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        renderLeaderboard(data.entries || []);
+      } catch (e) {
+        console.warn('Error cargando clasificación:', e);
+        body.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400">No se pudo cargar la clasificación.</p>';
+      }
+    }
+
+    function goToLeaderboard() {
+      showStartScreen();
+      loadLeaderboard();
+      const card = document.getElementById('leaderboard-card');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function startReviewMode(type) {
+      state.reviewFilter = type;
+      state.currentIndex = 0;
+      rebuildActiveQuestions();
+      if (activeQuestions.length === 0) return;
+      saveProgress();
+      showQuizScreen();
+    }
+
+    function reviewAllFromResults() {
+      state.reviewFilter = 'all';
+      state.currentIndex = 0;
+      rebuildActiveQuestions();
+      saveProgress();
+      showQuizScreen();
+    }
+
+    // =========================================================================
+    // MODALES DE RESPALDO (EXPORTAR / IMPORTAR) Y REINICIO
+    // =========================================================================
+    function openExportModal() {
+      const ta = document.getElementById('backup-textarea');
+      ta.value = JSON.stringify(state, null, 2);
+      document.getElementById('backup-feedback').classList.add('hidden');
+      document.getElementById('backup-modal').classList.remove('hidden');
+    }
+
+    function closeExportModal() {
+      document.getElementById('backup-modal').classList.add('hidden');
+    }
+
+    function showBackupFeedback(msg, ok) {
+      const fb = document.getElementById('backup-feedback');
+      fb.textContent = msg;
+      fb.className = ok
+        ? 'text-xs font-semibold mb-3 px-3 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+        : 'text-xs font-semibold mb-3 px-3 py-2 rounded-lg bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300';
+    }
+
+    function copyBackupJSON() {
+      const ta = document.getElementById('backup-textarea');
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showBackupFeedback('¡Código JSON copiado al portapapeles!', true);
+      } catch (e) {
+        showBackupFeedback('No se pudo copiar automáticamente; selecciónalo y pulsa Ctrl+C.', false);
+      }
+    }
+
+    function downloadBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'progreso_neuro_2026_1.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showBackupFeedback('Archivo progreso_neuro_2026_1.json descargado.', true);
+    }
+
+    function importBackupJSON() {
+      const ta = document.getElementById('backup-textarea');
+      try {
+        const parsed = JSON.parse(ta.value);
+        if (!parsed || typeof parsed !== 'object' || typeof parsed.answers !== 'object') {
+          showBackupFeedback('El formato JSON no es válido.', false);
+          return;
+        }
+        state = {
+          mode: parsed.mode === 'exam' ? 'exam' : 'instant',
+          reviewFilter: parsed.reviewFilter || 'all',
+          answers: parsed.answers || {},
+          blanks: parsed.blanks || {},
+          currentIndex: Number(parsed.currentIndex) || 0,
+          finished: Boolean(parsed.finished),
+          finishedAt: typeof parsed.finishedAt === 'string' ? parsed.finishedAt : null,
+          theme: parsed.theme === 'light' ? 'light' : 'dark'
+        };
+        applyTheme(state.theme);
+        saveProgress();
+        closeExportModal();
+        resumeSavedQuiz();
+      } catch (e) {
+        showBackupFeedback('Error al leer el JSON. Verifica que esté completo.', false);
+      }
+    }
+
+    function openResetModal() {
+      const feedback = document.getElementById('reset-feedback');
+      feedback.classList.add('hidden');
+      feedback.textContent = '';
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+
+    async function confirmResetProgress() {
+      pendingServerSave = false;
+      pendingShowToast = false;
+      clearTimeout(serverSaveTimer);
+      try {
+        const res = await fetch('/api/state', { method: 'DELETE' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+      } catch (e) {
+        console.warn('Error borrando progreso del servidor:', e);
+        const feedback = document.getElementById('reset-feedback');
+        feedback.textContent = 'No se pudo borrar el progreso guardado. Comprueba tu conexión e inténtalo de nuevo.';
+        feedback.classList.remove('hidden');
+        return;
+      }
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      state = {
+        mode: 'instant',
+        reviewFilter: 'all',
+        answers: {},
+        blanks: {},
+        currentIndex: 0,
+        finished: false,
+        finishedAt: null,
+        theme: state.theme
+      };
+      closeResetModal();
+      rebuildActiveQuestions();
+      showStartScreen();
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN
+    // =========================================================================
+    window.onload = async function () {
+      const serverState = await loadServerProgress();
+      let hadSaved = false;
+      if (serverState === undefined) {
+        // Servidor no disponible: usar la caché local
+        hadSaved = loadLocalProgress();
+      } else if (serverState !== null) {
+        hadSaved = true;
+      }
+      rebuildActiveQuestions();
+      if (hadSaved && (Object.keys(state.answers).length > 0 || Object.keys(state.blanks).length > 0 || state.finished)) {
+        updateResumeBanner();
+      }
+      showStartScreen();
+      loadLeaderboard();
+    };
+  </script>
+</body>
+</html>

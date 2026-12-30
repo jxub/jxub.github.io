@@ -2,4 +2,4 @@ node_modules/
 .hugo_build.lock
 .wrangler/
 .hugo-bin/
-public/
+/public/

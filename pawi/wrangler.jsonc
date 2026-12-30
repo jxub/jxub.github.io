@@ -1,0 +1,32 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "pawi-quiz",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-06",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "PAWI_QUIZ_STATE",
+      "id": "a58557f224654e3ea4980c1aa0634eeb"
+    }
+  ],
+  // Cloudflare Access (Zero Trust) settings.
+  // TEAM_DOMAIN is the Zero Trust team domain.
+  // ACCESS_AUD is the Application Audience (AUD) tag of the Access app for pawi.jakubjanarek.com.
+  // Who can log in is controlled by the Access application's policy in Cloudflare Zero Trust.
+  // Each authenticated user gets their own saved progress in KV, keyed by their JWT email.
+  "vars": {
+    "TEAM_DOMAIN": "janarek-industries.cloudflareaccess.com",
+    "ACCESS_AUD": "9c877b10d7219b216c1d091d399187592061855b08139e53c35ed877079cc8c2"
+  },
+  "routes": [
+    { "pattern": "pawi.jakubjanarek.com", "custom_domain": true }
+  ]
+}
